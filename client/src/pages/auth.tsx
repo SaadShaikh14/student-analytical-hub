@@ -162,7 +162,7 @@ export default function AuthPage() {
               </TabsTrigger>
             </TabsList>
 
-            <AnimatePresence mode="wait">
+            <AnimatePresence mode="sync">
               <TabsContent value="login" key="login">
                 <motion.div
                   initial={{ opacity: 0, x: -20 }}

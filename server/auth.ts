@@ -5,7 +5,13 @@ import session from "express-session";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
 import { storage } from "./storage";
-import { User } from "@shared/schema";
+import { User as UserSchema } from "@shared/schema";
+
+declare global {
+  namespace Express {
+    interface User extends UserSchema {}
+  }
+}
 
 const scryptAsync = promisify(scrypt);
 
@@ -57,7 +63,7 @@ export function setupAuth(app: Express) {
     }),
   );
 
-  passport.serializeUser((user, done) => done(null, (user as User).id));
+  passport.serializeUser((user, done) => done(null, (user as UserSchema).id));
   passport.deserializeUser(async (id: number, done) => {
     try {
       const user = await storage.getUser(id);
@@ -69,28 +75,46 @@ export function setupAuth(app: Express) {
 
   app.post("/api/auth/register", async (req, res, next) => {
     try {
-      const existingUser = await storage.getUserByUsername(req.body.username);
-      if (existingUser) {
-        return res.status(400).send("Username already exists");
+      const { username, password, fullName, classCode, teacherUniqueId } = req.body;
+console.log(username,password, fullName, classCode, teacherUniqueId);
+
+      // Validate required fields
+      if (!username || !password || !fullName || !classCode || !teacherUniqueId) {
+        return res.status(400).json({ 
+          message: "Missing required fields: username, password, fullName, classCode, teacherUniqueId" 
+        });
       }
 
-      const hashedPassword = await hashPassword(req.body.password);
+      const existingUser = await storage.getUserByUsername(username);
+      if (existingUser) {
+        return res.status(400).json({ message: "Username already exists" });
+      }
+
+      const hashedPassword = await hashPassword(password);
+      
       const user = await storage.createUser({
-        ...req.body,
+        username,
         password: hashedPassword,
+        fullName,
+        classCode,
+        teacherUniqueId,
       });
 
       req.login(user, (err) => {
-        if (err) return next(err);
+        if (err) {
+          console.error("Login after registration failed:", err);
+          return next(err);
+        }
         res.status(201).json(user);
       });
-    } catch (err) {
-      next(err);
+    } catch (err: any) {
+      console.error("Registration error:", err);
+      res.status(500).json({ message: err.message || "Registration failed" });
     }
   });
 
   app.post("/api/auth/login", (req, res, next) => {
-    passport.authenticate("local", (err: any, user: User, info: any) => {
+    passport.authenticate("local", (err: any, user: UserSchema, info: any) => {
       if (err) return next(err);
       if (!user) {
         return res.status(401).send("Invalid credentials");

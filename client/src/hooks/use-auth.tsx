@@ -4,6 +4,7 @@ import { api } from "@shared/routes";
 import { type InsertUser, type User } from "@shared/schema";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
+import { z } from "zod";
 
 type AuthContextType = {
   user: User | null;
@@ -75,7 +76,7 @@ function useRegisterMutation() {
       // Auto login after register, or prompt to login depending on flow. 
       // For this app, we'll assume registration logs you in or you can redirect to login.
       // Usually register endpoint returns the user and sets the session.
-      setLocation("/dashboard"); 
+      setLocation("/dashboard");
       toast({
         title: "Account created",
         description: "Welcome to ClassTracker!",
