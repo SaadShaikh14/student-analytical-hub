@@ -42,17 +42,15 @@ export interface IStorage {
 export class DatabaseStorage implements IStorage {
   sessionStore: session.Store;
 
-  constructor() {
+constructor() {
     if (!pool) {
       throw new Error("Cannot use DatabaseStorage without a database pool");
     }
     this.sessionStore = new PostgresSessionStore({
       pool,
-      createTableIfMissing: true,
+      createTableIfMissing: false,
     });
-  }
-
-  // Auth
+  }  // Auth
   async getUser(id: number): Promise<User | undefined> {
     if (!db) return undefined;
     const [user] = await db.select().from(users).where(eq(users.id, id));
